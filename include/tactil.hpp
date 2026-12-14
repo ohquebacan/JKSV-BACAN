@@ -33,6 +33,17 @@ namespace tactil
     /// @brief Arrastrar empezando dentro: fn(dy desde que empezó, fin). id identifica la lista.
     void area_arrastre(int x, int y, int w, int h, const void *id, std::function<void(int dy, bool fin)> fn);
 
+    /// @brief Lista con desplazamiento suave (en píxeles): el dedo la arrastra 1:1, al soltar sigue de largo y
+    ///        frena sola, y en los bordes estira un poco y vuelve. Llamar una vez por cuadro al dibujar.
+    /// @param scroll Píxeles corridos (los guarda la pantalla; también identifica la lista).
+    /// @param maximo Hasta dónde se puede correr.
+    /// @return true mientras manda el dedo o la inercia: la pantalla no mueve la lista hacia lo elegido y deja
+    ///         lo elegido dentro de lo que se ve.
+    bool desliz(int x, int y, int w, int h, double &scroll, double maximo);
+
+    /// @brief Corta la inercia de esa lista (al cambiar de filtro, por ejemplo).
+    void desliz_parar(const double &scroll);
+
     /// @brief Pulsa un botón en este cuadro, como si viniera del mando.
     void pulsar(HidNpadButton boton);
 

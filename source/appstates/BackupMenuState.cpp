@@ -940,8 +940,8 @@ void BackupMenuState::deactivate_state()
 void BackupMenuState::render_lista(sdl::SharedTexture &target, bool hasFocus)
 {
     // Filas con su posicion vertical; una seccion nueva agrega su titulo antes.
-    const int seleccionada = sm_backupMenu->get_selected();
-    const int total        = static_cast<int>(m_menuEntries.size());
+    int seleccionada = sm_backupMenu->get_selected();
+    const int total  = static_cast<int>(m_menuEntries.size());
 
     std::vector<int> posiciones(total, 0);
     std::vector<int> titulos{};
@@ -963,8 +963,29 @@ void BackupMenuState::render_lista(sdl::SharedTexture &target, bool hasFocus)
         previo = tipo;
     }
 
+    // Táctil: arrastre en píxeles con inercia; mientras tanto, la elegida se queda en lo que se ve.
+    const bool manda = hasFocus && tactil::desliz(0, 0, ANCHO_LISTA, 600, m_listaY, y + 40 - 590);
+    if (manda && seleccionada >= 0 && seleccionada < total)
+    {
+        const double dv = std::clamp(m_listaY, 0.0, std::max(0.0, static_cast<double>(y + 40 - 590)));
+        int nueva       = seleccionada;
+        if (posiciones[nueva] - dv < 0)
+        {
+            while (nueva < total - 1 && posiciones[nueva] - dv < 0) { nueva++; }
+        }
+        else if (posiciones[nueva] + ALTO_FILA - dv > 590)
+        {
+            while (nueva > 0 && posiciones[nueva] + ALTO_FILA - dv > 590) { nueva--; }
+        }
+        if (nueva != seleccionada)
+        {
+            sm_backupMenu->set_selected(nueva);
+            seleccionada = nueva;
+        }
+    }
+
     // Que la fila elegida quede a la vista, con un desplazamiento suave.
-    if (seleccionada >= 0 && seleccionada < total)
+    if (!manda && seleccionada >= 0 && seleccionada < total)
     {
         const double arriba = posiciones[seleccionada] - 60;
         const double abajo  = posiciones[seleccionada] + ALTO_FILA + 80 - 590;
@@ -974,7 +995,6 @@ void BackupMenuState::render_lista(sdl::SharedTexture &target, bool hasFocus)
         m_listaY += (objetivo - m_listaY) / 4.0;
     }
     const int desplaza = static_cast<int>(m_listaY);
-    if (hasFocus) { sm_backupMenu->arrastrar_area(0, 0, ANCHO_LISTA, 600, ALTO_FILA); } // tactil
 
     for (size_t t = 0; t < titulos.size(); t++)
     {

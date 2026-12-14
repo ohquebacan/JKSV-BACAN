@@ -1,7 +1,10 @@
 #include "tactil.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cstdlib>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -45,6 +48,23 @@ namespace
     std::vector<Marco> s_origen{};
 
     bool s_conservar{};
+
+    /// @brief Velocidad del dedo (px/s, suavizada) para la inercia.
+    float s_vel{}, s_velSoltar{};
+    double s_tPrev{}, s_tMov{};
+
+    double ahora()
+    {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
+    struct Desliz
+    {
+            double inicio{-1}, maximo{}, t{};
+            float vel{};
+            bool dedo{};
+    };
+    std::unordered_map<const void *, Desliz> s_deslices{};
 
     uint64_t s_pulsados{}, s_mantenidos{}, s_soltados{};
 
@@ -121,8 +141,11 @@ void tactil::actualizar()
     const int x      = abajo ? static_cast<int>(estado.touches[0].x) : 0;
     const int y      = abajo ? static_cast<int>(estado.touches[0].y) : 0;
 
+    const double t = ahora();
     if (abajo && !s_abajo)
     {
+        s_vel  = 0;
+        s_tPrev = s_tMov = t;
         s_abajo       = true;
         s_arrastrando = false;
         s_manteniendo = false;
@@ -144,6 +167,16 @@ void tactil::actualizar()
 
     if (abajo && s_abajo)
     {
+        {
+            const double dt = t - s_tPrev;
+            if (dt > 0.001)
+            {
+                const float v = static_cast<float>((y - s_ly) / dt);
+                s_vel         = s_vel * 0.4f + v * 0.6f;
+                if (y != s_ly) { s_tMov = t; }
+                s_tPrev = t;
+            }
+        }
         s_lx = x;
         s_ly = y;
         if (s_manteniendo)
@@ -178,6 +211,8 @@ void tactil::actualizar()
         }
         if (s_arrastrando)
         {
+            // Si el dedo ya estaba quieto al soltar, no hay inercia.
+            s_velSoltar = t - s_tMov > 0.08 ? 0.0f : s_vel;
             if (s_arrastreId)
             {
                 if (const Zona *a = buscar_id(s_arrastreId))
@@ -281,4 +316,74 @@ tactil::Origen::Origen(int x, int y, int w, int h)
 tactil::Origen::~Origen()
 {
     if (!s_origen.empty()) { s_origen.pop_back(); }
+}
+
+bool tactil::desliz(int x, int y, int w, int h, double &scroll, double maximo)
+{
+    Desliz &d = s_deslices[&scroll];
+    d.maximo  = std::max(0.0, maximo);
+    const double t  = ahora();
+    const double dt = d.t > 0 ? std::min(0.05, t - d.t) : 0.0;
+    d.t             = t;
+
+    double *s = &scroll;
+    tactil::area_arrastre(x, y, w, h, s, [s](int dy, bool fin) {
+        Desliz &e = s_deslices[s];
+        if (e.inicio < 0)
+        {
+            e.inicio = *s;
+            e.vel    = 0;
+        }
+        double p = e.inicio - dy;
+        // Fuera de los bordes estira menos que el dedo.
+        if (p < 0) { p *= 0.35; }
+        else if (p > e.maximo) { p = e.maximo + (p - e.maximo) * 0.35; }
+        *s     = p;
+        e.dedo = !fin;
+        if (fin)
+        {
+            e.inicio      = -1;
+            const float v = -s_velSoltar;
+            e.vel         = std::fabs(v) < 120.0f ? 0.0f : std::clamp(v, -6000.0f, 6000.0f);
+        }
+    });
+
+    // El dedo ya se levantó sin que llegara el fin (la lista dejó de verse): se suelta sin inercia.
+    if (d.dedo && !s_abajo)
+    {
+        d.dedo   = false;
+        d.inicio = -1;
+    }
+    if (d.dedo) { return true; }
+    if (d.vel != 0.0f)
+    {
+        scroll += d.vel * dt;
+        d.vel *= std::exp(-3.2f * static_cast<float>(dt));
+        if (std::fabs(d.vel) < 40.0f) { d.vel = 0.0f; }
+        if (scroll < 0 || scroll > d.maximo) { d.vel *= std::exp(-18.0f * static_cast<float>(dt)); }
+    }
+    const double k = std::min(1.0, 14.0 * dt);
+    bool fuera     = false;
+    if (scroll < 0)
+    {
+        scroll += (0 - scroll) * k;
+        if (scroll > -0.5) { scroll = 0; }
+        else { fuera = true; }
+    }
+    else if (scroll > d.maximo)
+    {
+        scroll += (d.maximo - scroll) * k;
+        if (scroll < d.maximo + 0.5) { scroll = d.maximo; }
+        else { fuera = true; }
+    }
+    return d.vel != 0.0f || fuera;
+}
+
+void tactil::desliz_parar(const double &scroll)
+{
+    auto it = s_deslices.find(&scroll);
+    if (it == s_deslices.end()) { return; }
+    it->second.vel    = 0;
+    it->second.dedo   = false;
+    it->second.inicio = -1;
 }

@@ -10,6 +10,7 @@
 #include "tactil.hpp"
 #include "remote/remote.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <unordered_set>
@@ -69,36 +70,33 @@ void ui::TitleView::render(sdl::SharedTexture &target, bool hasFocus)
     static sdl::SharedTexture ring = sdl::TextureManager::load("tileRing", "romfs:/Textures/TileRing.png");
 
     const int tileCount = m_titleTiles.size();
-    const int y         = m_transition.get_y();
 
-    // Táctil: arrastrar mueve la elegida de fila en fila; tocar un juego lo elige y pulsa A.
+    // Táctil: la grilla se arrastra en píxeles y sigue de largo al soltar; mientras tanto, la elegida se queda
+    // en lo que se ve. Tocar un juego lo elige y pulsa A.
     if (hasFocus)
     {
-        tactil::area_arrastre(0, 0, GRID_X + ICON_ROW_SIZE * TILE_SPACE_HOR, 4096, this, [this](int dy, bool fin) {
-            if (fin)
-            {
-                m_tactilInicio = -1;
-                return;
-            }
-            const int total = m_titleTiles.size();
-            if (total <= 0) { return; }
-            if (m_tactilInicio < 0) { m_tactilInicio = m_selected; }
-            const int filas = static_cast<int>(std::lround(static_cast<double>(dy) / TILE_SPACE_VERT));
-            int nueva       = m_tactilInicio - filas * ICON_ROW_SIZE;
-            while (nueva < 0) { nueva += ICON_ROW_SIZE; }
-            while (nueva >= total) { nueva -= ICON_ROW_SIZE; }
-            if (nueva < 0) { nueva = 0; }
-            if (nueva != m_selected)
-            {
-                m_selected = nueva;
-                TitleView::play_sound();
-            }
-        });
+        const int filas     = (tileCount + ICON_ROW_SIZE - 1) / ICON_ROW_SIZE;
+        const double maximo = static_cast<double>(filas - 2) * TILE_SPACE_VERT;
+        if (!m_tactil) { m_desp = UPPER_THRESHOLD - m_transition.get_y(); }
+        m_tactil = tactil::desliz(0, 0, GRID_X + ICON_ROW_SIZE * TILE_SPACE_HOR, 4096, m_desp, maximo);
+        if (m_tactil)
+        {
+            const int ty = static_cast<int>(std::lround(UPPER_THRESHOLD - m_desp));
+            m_transition.set_y(ty);
+            m_transition.set_target_y(ty);
+            const double dv = std::clamp(m_desp, 0.0, std::max(0.0, maximo)); // sin el estirón del borde
+            const int pri   = std::max(0, static_cast<int>(std::ceil(dv / TILE_SPACE_VERT - 0.01)));
+            const int ult   = std::min(filas - 1, static_cast<int>(std::floor(dv / TILE_SPACE_VERT + 0.01)) + 1);
+            const int fila  = std::clamp(m_selected / ICON_ROW_SIZE, pri, std::max(pri, ult));
+            const int nueva = std::min(tileCount - 1, fila * ICON_ROW_SIZE + m_selected % ICON_ROW_SIZE);
+            if (nueva != m_selected) { m_selected = nueva; }
+        }
     }
+    const int y = m_transition.get_y();
 
     for (int i = 0, tempY = y; i < tileCount; i += ICON_ROW_SIZE, tempY += TILE_SPACE_VERT)
     {
-        if (tempY > 440 || tempY < -8)
+        if (tempY > 440 || tempY < -TILE_SPACE_VERT) // las filas cortadas por el borde también se dibujan
         {
             // Fuera de la vista: solo se anota la posicion del elegido.
             for (int j = i; j < i + ICON_ROW_SIZE && j < tileCount; j++)
@@ -152,6 +150,8 @@ void ui::TitleView::set_filtro(int filtro)
     if (filtro == m_filtro) { return; }
     m_filtro   = filtro;
     m_selected = 0;
+    tactil::desliz_parar(m_desp);
+    m_tactil = false;
     m_transition.set_y(UPPER_THRESHOLD);
     m_transition.set_target_y(UPPER_THRESHOLD);
     TitleView::refresh();

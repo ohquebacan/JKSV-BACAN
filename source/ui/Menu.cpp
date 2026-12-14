@@ -86,15 +86,33 @@ void ui::Menu::render(sdl::SharedTexture &target, bool hasFocus)
 
     // I hate doing this.
     const int optionSize = m_options.size();
-    const int y          = m_transition.get_y();
 
-    // Táctil: arrastrar mueve la elegida; tocar una opción la elige y pulsa A.
+    // Táctil: la lista se arrastra en píxeles y sigue de largo al soltar; mientras tanto, la elegida se queda
+    // en lo que se ve. Tocar una opción la elige y pulsa A.
     tactil::Origen recorte(0, 0, 4096, m_renderTargetHeight);
-    if (hasFocus) { Menu::arrastrar_area(m_x, 0, m_width, m_renderTargetHeight, m_optionHeight); }
+    if (hasFocus && m_optionHeight > 0)
+    {
+        const int vista     = m_renderTargetHeight - m_originalY;
+        const double maximo = static_cast<double>(optionSize) * m_optionHeight - vista;
+        if (!m_tactil) { m_desp = m_originalY - m_transition.get_y(); }
+        m_tactil = tactil::desliz(m_x, 0, m_width, m_renderTargetHeight, m_desp, maximo);
+        if (m_tactil)
+        {
+            const int ty = static_cast<int>(std::lround(m_originalY - m_desp));
+            m_transition.set_y(ty);
+            m_transition.set_target_y(ty);
+            const double dv = std::clamp(m_desp, 0.0, std::max(0.0, maximo)); // sin el estirón del borde
+            const int pri   = std::max(0, static_cast<int>(std::ceil(dv / m_optionHeight - 0.01)));
+            const int ult   = std::min(optionSize - 1, static_cast<int>(std::floor((dv + vista) / m_optionHeight + 0.01)) - 1);
+            m_selected    = std::clamp(m_selected, pri, std::max(pri, ult));
+            m_selTactil   = m_selected;
+        }
+    }
+    const int y = m_transition.get_y();
 
     for (int i = 0, tempY = y; i < optionSize; i++, tempY += m_optionHeight)
     {
-        if (tempY < -m_fontSize) { continue; }
+        if (tempY < -m_optionHeight) { continue; } // la opción cortada arriba también se dibuja
         else if (tempY > m_renderTargetHeight) { break; }
 
         if (hasFocus) { Menu::tocar_fila(m_x, tempY, m_width, m_optionHeight, i); }
@@ -268,6 +286,13 @@ void ui::Menu::update_scrolling()
     // Get the option count. Bail if the menu isn't long enough to need scrolling.
     const int optionsSize = m_options.size();
     if (optionsSize <= m_maxDisplayOptions) { return; }
+    // Después de arrastrar con el dedo la lista se queda donde quedó, hasta que se mueva la elegida.
+    if (m_tactil) { return; }
+    if (m_selTactil >= 0)
+    {
+        if (m_selected == m_selTactil) { return; }
+        m_selTactil = -1;
+    }
 
     // This is where scrolling menu down (or upward) ends.
     const int endScrollPoint = optionsSize - (m_maxDisplayOptions - m_scrollLength);

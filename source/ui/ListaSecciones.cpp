@@ -37,8 +37,32 @@ void ui::lista::dibujar(const std::vector<Fila> &filas, int elegida, double &des
         y += ALTO_FILA;
     }
 
+    // Táctil: las filas son las opciones del menú (oculto) que maneja la pantalla. La lista se arrastra en
+    // píxeles y sigue de largo al soltar; mientras tanto, lo elegido se queda en lo que se ve.
+    ui::Menu *menu = hasFocus ? ui::Menu::get_activo() : nullptr;
+    tactil::Origen origen(LISTA_X, LISTA_Y, LISTA_ANCHO, LISTA_ALTO);
+    const bool manda = hasFocus && tactil::desliz(0, 0, LISTA_ANCHO, LISTA_ALTO, desplazamiento, y + 40 - LISTA_ALTO);
+    if (manda && menu && elegida >= 0 && elegida < total)
+    {
+        const double dv = std::clamp(desplazamiento, 0.0, std::max(0.0, static_cast<double>(y + 40 - LISTA_ALTO)));
+        int nueva       = elegida;
+        if (ys[elegida] - dv < 0)
+        {
+            while (nueva < total - 1 && ys[nueva] - dv < 0) { nueva++; }
+        }
+        else if (ys[elegida] + ALTO_FILA - dv > LISTA_ALTO)
+        {
+            while (nueva > 0 && ys[nueva] + ALTO_FILA - dv > LISTA_ALTO) { nueva--; }
+        }
+        if (nueva != elegida)
+        {
+            menu->set_selected(nueva);
+            elegida = nueva;
+        }
+    }
+
     // La elegida a la vista, con desplazamiento suave.
-    if (elegida >= 0 && elegida < total)
+    if (!manda && elegida >= 0 && elegida < total)
     {
         const double arriba = ys[elegida] - 70;
         const double abajo  = ys[elegida] + ALTO_FILA + 40 - LISTA_ALTO;
@@ -51,10 +75,6 @@ void ui::lista::dibujar(const std::vector<Fila> &filas, int elegida, double &des
 
     lienzo->clear(colors::TRANSPARENT);
 
-    // Táctil: las filas son las opciones del menú (oculto) que maneja la pantalla.
-    ui::Menu *menu = hasFocus ? ui::Menu::get_activo() : nullptr;
-    tactil::Origen origen(LISTA_X, LISTA_Y, LISTA_ANCHO, LISTA_ALTO);
-    if (menu) { menu->arrastrar_area(0, 0, LISTA_ANCHO, LISTA_ALTO, ALTO_FILA); }
     for (const auto &[sy, texto] : secciones)
     {
         const int ty = sy - d;

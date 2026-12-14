@@ -438,9 +438,25 @@ void FileModeState::dibujar_lista(Target lado, int x, int ancho, bool activa)
     const std::set<int> &marcas   = esA ? m_marcasA : m_marcasB;
     double &scroll                = esA ? m_scrollA : m_scrollB;
     const int total               = 2 + static_cast<int>(orden.size());
-    const int elegida             = menu.get_selected();
+    int elegida                   = menu.get_selected();
+
+    // Táctil: arrastre en píxeles con inercia; mientras tanto, la elegida se queda en lo que se ve.
+    const bool manda = activa && tactil::desliz(x, ARRIBA, ancho, ALTO, scroll, total * FILA + FILA - ALTO);
+    if (manda && total > 0)
+    {
+        const double sv = std::clamp(scroll, 0.0, std::max(0.0, static_cast<double>(total * FILA + FILA - ALTO)));
+        const int pri   = std::max(0, static_cast<int>(std::ceil(sv / FILA)));
+        const int ult   = std::min(total - 1, static_cast<int>(std::floor((sv + ALTO) / FILA)) - 1);
+        const int nueva = std::clamp(elegida, pri, std::max(pri, ult));
+        if (nueva != elegida)
+        {
+            menu.set_selected(nueva);
+            elegida = nueva;
+        }
+    }
 
     // Desplazamiento suave para que la elegida quede a la vista.
+    if (!manda)
     {
         const double arriba = elegida * FILA - FILA * 2;
         const double abajo  = (elegida + 1) * FILA + FILA * 2 - ALTO;
@@ -450,7 +466,6 @@ void FileModeState::dibujar_lista(Target lado, int x, int ancho, bool activa)
         scroll += (objetivo - scroll) / 3.0;
     }
     const int d = static_cast<int>(scroll);
-    if (activa) { menu.arrastrar_area(x, ARRIBA, ancho, ALTO, FILA); }
 
     for (int fila = 0; fila < total; fila++)
     {

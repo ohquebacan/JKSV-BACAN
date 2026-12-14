@@ -145,6 +145,11 @@ namespace ui
             /// @brief Táctil: la elegida al empezar a arrastrar (-1: no se arrastra).
             int m_tactilInicio{-1};
 
+            /// @brief Táctil: píxeles corridos mientras manda el dedo o la inercia; la elegida al soltar.
+            double m_desp{};
+            bool m_tactil{};
+            int m_selTactil{-1};
+
             static inline ui::Menu *sm_activo{};
 
             /// @brief Calculates the alignment variables.
