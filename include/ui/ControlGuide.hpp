@@ -3,6 +3,8 @@
 #include "ui/Element.hpp"
 #include "ui/Transition.hpp"
 
+#include <string_view>
+
 namespace ui
 {
     class ControlGuide final : public ui::Element
@@ -26,6 +28,10 @@ namespace ui
 
             /// @brief Renders the control guide. Both arguments are ignored in this case.
             void render(sdl::SharedTexture &target, bool hasFocus) override;
+
+            /// @brief JKSV BACÁN (táctil): cada atajo de una guía dibujada en (x, y) se puede tocar para
+            ///        pulsar su botón. alto: cuánto hacia abajo cuenta el toque.
+            static void tocar_atajos(std::string_view guia, int x, int y, int fontSize, int alto);
 
             /// @brief This is a workaround for states where the guide can't really be hidden correctly. Ex: FileMode.
             void reset() noexcept;

@@ -1,4 +1,5 @@
 #include "appstates/CloudFolderPickerState.hpp"
+#include "tactil.hpp"
 
 #include "appstates/BackupMenuState.hpp"
 #include "config/config.hpp"
@@ -65,7 +66,10 @@ void CloudFolderPickerState::render()
     const bool hasFocus = BaseState::has_focus();
 
     m_renderTarget->clear(colors::TRANSPARENT);
-    m_menu->render(m_renderTarget, hasFocus);
+    {
+        tactil::Origen origen(160, 104, 1080, 555); // tactil: donde se pega la lista
+        m_menu->render(m_renderTarget, hasFocus);
+    }
 
     // Rediseno: marco comun con el titulo; la lista usa el menu nuevo.
     ui::lista::marco(strings::tr("This game's cloud folder", "Carpeta de la nube de este juego"));

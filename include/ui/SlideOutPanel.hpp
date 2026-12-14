@@ -85,6 +85,9 @@ namespace ui
             /// @return Raw SDL_Texture pointer to target.
             sdl::SharedTexture &get_target() noexcept;
 
+            /// @brief JKSV BACÁN (táctil): dónde está el panel ahora (x en la pantalla).
+            int get_x() const noexcept { return m_transition.get_x(); }
+
         private:
             /// @brief States the panel can be in.
             enum class State : uint8_t

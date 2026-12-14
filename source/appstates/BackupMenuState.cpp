@@ -1,4 +1,5 @@
 #include "appstates/BackupMenuState.hpp"
+#include "tactil.hpp"
 
 #include "StateManager.hpp"
 #include "appstates/ConfirmState.hpp"
@@ -358,7 +359,12 @@ void BackupMenuState::render()
 
     sm_menuRenderTarget->clear(colors::TRANSPARENT);
     {
+        // Tactil: el panel puede estar entrando; lo de adentro se toca donde queda.
+        tactil::Origen origenPanel(sm_slidePanel->get_x(), 0, graphics::SCREEN_WIDTH, graphics::SCREEN_HEIGHT);
+        if (hasFocus) { ui::ControlGuide::tocar_atajos(m_controlGuide, guiaX, 660, 22, 60); }
+
         std::lock_guard menuGuard{sm_menuMutex};
+        tactil::Origen origenLista(LISTA_X, 50, ANCHO_LISTA, 600);
         BackupMenuState::render_lista(sm_menuRenderTarget, hasFocus);
     }
     sm_menuRenderTarget->render(target, LISTA_X, 50);
@@ -968,6 +974,7 @@ void BackupMenuState::render_lista(sdl::SharedTexture &target, bool hasFocus)
         m_listaY += (objetivo - m_listaY) / 4.0;
     }
     const int desplaza = static_cast<int>(m_listaY);
+    if (hasFocus) { sm_backupMenu->arrastrar_area(0, 0, ANCHO_LISTA, 600, ALTO_FILA); } // tactil
 
     for (size_t t = 0; t < titulos.size(); t++)
     {
@@ -987,6 +994,7 @@ void BackupMenuState::render_lista(sdl::SharedTexture &target, bool hasFocus)
         const int alto     = e.type == MenuEntryType::Partida ? ALTO_FILA + 14 : ALTO_FILA;
         const int fy       = posiciones[i] - desplaza;
         if (fy + alto < 0 || fy > 600) { continue; }
+        if (hasFocus) { sm_backupMenu->tocar_fila(0, fy, ANCHO_LISTA, alto, i); } // tactil: elegir y A
 
         const bool elegida = i == seleccionada;
         if (elegida)

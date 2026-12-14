@@ -1,4 +1,6 @@
 #include "appstates/TitleInfoState.hpp"
+#include "tactil.hpp"
+#include "graphics/screen.hpp"
 
 #include "StateManager.hpp"
 #include "error.hpp"
@@ -83,6 +85,8 @@ void TitleInfoState::render()
     // Render the frame. Only continue further if we're currently displaying.
     sm_frame->render(sdl::Texture::Null, hasFocus);
     if (m_state != State::Displaying) { return; }
+    // Tactil: tocar cierra (B).
+    if (hasFocus) { tactil::zona_boton(0, 0, graphics::SCREEN_WIDTH, graphics::SCREEN_HEIGHT, HidNpadButton_B); }
 
     // We only want to render what's been triggered so far for the tiling in effect.
     for (int i = 0; i < m_fieldDisplayCount; i++) { m_infoFields[i]->render(sdl::Texture::Null, hasFocus); }

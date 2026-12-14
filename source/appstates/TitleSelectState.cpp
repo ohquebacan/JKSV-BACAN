@@ -2,6 +2,7 @@
 
 #include <vector>
 #include "ui/ListaSecciones.hpp"
+#include "tactil.hpp"
 #include "fslib.hpp"
 #include "remote/remote.hpp"
 #include "stringutil.hpp"
@@ -81,7 +82,10 @@ void TitleSelectState::render()
     const bool hasFocus = BaseState::has_focus();
 
     m_renderTarget->clear(colors::TRANSPARENT);
-    m_titleView->render(m_renderTarget, hasFocus);
+    {
+        tactil::Origen origen(140, 97, 1140, 440); // donde se pega la cuadricula
+        m_titleView->render(m_renderTarget, hasFocus);
+    }
     sm_controlGuide->render(sdl::Texture::Null, hasFocus);
     m_renderTarget->render(sdl::Texture::Null, 140, 97);
 
@@ -102,6 +106,13 @@ void TitleSelectState::render()
             x -= w;
             const bool activo = i == filtro;
             ui::lista::pildora(sdl::Texture::Null, x, 32, w, 34, activo ? (i == 2 ? DORADO : colors::BLUE_GREEN) : colors::DIALOG_DARK);
+            if (hasFocus)
+            {
+                tactil::zona(x, 28, w, 42, [this, i]() { // tactil: tocar un filtro lo elige
+                    m_titleView->set_filtro(i);
+                    m_cacheEntrada = -2;
+                });
+            }
             sdl::text::render(sdl::Texture::Null, x + 16, 37, 17, sdl::text::NO_WRAP,
                               activo ? colors::CLEAR_COLOR : (i == 2 ? DORADO : colors::DIALOG_LIGHT), textos[i]);
             x -= 10;

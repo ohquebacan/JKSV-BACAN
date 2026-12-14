@@ -32,7 +32,19 @@ namespace ui
 
             /// @brief Runs the update routine.
             /// @param hasFocus Whether or not the calling state has focus.
+            ~Menu() noexcept override;
+
             void update(bool HasFocus) override;
+
+            /// @brief JKSV BACÁN (táctil): el último menú que se actualizó con el foco. Las listas
+            ///        dibujadas aparte (ui::lista) eligen en él la fila tocada.
+            static ui::Menu *get_activo() noexcept;
+
+            /// @brief Táctil: tocar ese rectángulo elige la opción indice y pulsa A.
+            void tocar_fila(int x, int y, int w, int h, int indice);
+
+            /// @brief Táctil: arrastrar dentro mueve la elegida una opción cada paso píxeles.
+            void arrastrar_area(int x, int y, int w, int h, int paso);
 
             /// @brief Renders the menu.
             /// @param target Target to render to.
@@ -129,6 +141,11 @@ namespace ui
 
             /// @brief The sound played when the selected/cursor moves.
             static inline sdl::SharedSound sm_cursor{};
+
+            /// @brief Táctil: la elegida al empezar a arrastrar (-1: no se arrastra).
+            int m_tactilInicio{-1};
+
+            static inline ui::Menu *sm_activo{};
 
             /// @brief Calculates the alignment variables.
             void calculate_alignments() noexcept;

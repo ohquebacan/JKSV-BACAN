@@ -73,6 +73,9 @@ namespace ui
             /// @brief Currently highlighted/selected title.
             int m_selected{};
 
+            /// @brief Táctil: la elegida al empezar a arrastrar (-1: no se arrastra).
+            int m_tactilInicio{-1};
+
             /// @brief X coordinate of the currently selected tile so it can be rendered over top of the rest.
             int m_selectedX{};
 

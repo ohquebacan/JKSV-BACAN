@@ -1,4 +1,5 @@
 #include "StateManager.hpp"
+#include "tactil.hpp"
 
 void StateManager::update()
 {
@@ -44,7 +45,12 @@ void StateManager::render() noexcept
     StateManager &instance = StateManager::get_instance();
     auto &stateVector      = instance.m_stateVector;
 
-    for (std::shared_ptr<BaseState> &state : stateVector) { state->render(); }
+    // JKSV BACÁN: solo se puede tocar lo de la pantalla de arriba (la ultima que se dibuja).
+    for (std::shared_ptr<BaseState> &state : stateVector)
+    {
+        tactil::nuevo_estado();
+        state->render();
+    }
 }
 
 bool StateManager::back_is_closable() noexcept

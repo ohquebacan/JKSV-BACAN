@@ -1,4 +1,5 @@
 #include "appstates/TextTitleSelectState.hpp"
+#include "tactil.hpp"
 
 #include "StateManager.hpp"
 #include "appstates/BackupMenuState.hpp"
@@ -56,7 +57,10 @@ void TextTitleSelectState::render()
     const bool hasFocus = BaseState::has_focus();
 
     m_renderTarget->clear(colors::TRANSPARENT);
-    m_titleSelectMenu->render(m_renderTarget, hasFocus);
+    {
+        tactil::Origen origen(201, 91, 1080, 555); // tactil: donde se pega la lista
+        m_titleSelectMenu->render(m_renderTarget, hasFocus);
+    }
     sm_controlGuide->render(sdl::Texture::Null, hasFocus);
     m_renderTarget->render(sdl::Texture::Null, 201, 91);
 }

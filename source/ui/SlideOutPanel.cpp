@@ -5,6 +5,7 @@
 #include "graphics/screen.hpp"
 #include "logging/logger.hpp"
 #include "mathutil.hpp"
+#include "tactil.hpp"
 
 #include <cmath>
 #include <utility>
@@ -48,8 +49,11 @@ void ui::SlideOutPanel::sub_update() { m_transition.update(); }
 
 void ui::SlideOutPanel::render(sdl::SharedTexture &target, bool hasFocus)
 {
-    // Loop and render all sub-elements to the target.
-    for (auto &currentElement : m_elements) { currentElement->render(m_renderTarget, hasFocus); }
+    // Loop and render all sub-elements to the target. (Táctil: lo de adentro se toca donde queda el panel.)
+    {
+        tactil::Origen origen(m_transition.get_x(), 0, m_width, graphics::SCREEN_HEIGHT);
+        for (auto &currentElement : m_elements) { currentElement->render(m_renderTarget, hasFocus); }
+    }
     // Rediseno: una linea en el borde que da a la pantalla.
     sdl::render_line(m_renderTarget, m_side == Side::Right ? 0 : m_width - 1, 0, m_side == Side::Right ? 0 : m_width - 1, 720, colors::DIV_COLOR);
 

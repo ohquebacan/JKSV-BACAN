@@ -3,9 +3,11 @@
 #include "config/config.hpp"
 #include "graphics/colors.hpp"
 #include "input.hpp"
+#include "tactil.hpp"
 #include "mathutil.hpp"
 #include "ui/BoundingBox.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 //                      ---- Construction ----
@@ -27,8 +29,46 @@ ui::Menu::Menu(int x, int y, int width, int fontSize, int renderTargetHeight)
 
 //                      ---- Public functions ----
 
+ui::Menu::~Menu() noexcept
+{
+    if (sm_activo == this) { sm_activo = nullptr; }
+}
+
+ui::Menu *ui::Menu::get_activo() noexcept { return sm_activo; }
+
+void ui::Menu::tocar_fila(int x, int y, int w, int h, int indice)
+{
+    tactil::zona(x, y, w, h, [this, indice]() {
+        if (indice < 0 || indice >= static_cast<int>(m_options.size())) { return; }
+        Menu::set_selected(indice);
+        tactil::pulsar(HidNpadButton_A);
+    });
+}
+
+void ui::Menu::arrastrar_area(int x, int y, int w, int h, int paso)
+{
+    if (paso <= 0) { return; }
+    tactil::area_arrastre(x, y, w, h, this, [this, paso](int dy, bool fin) {
+        if (fin)
+        {
+            m_tactilInicio = -1;
+            return;
+        }
+        const int total = m_options.size();
+        if (total <= 0) { return; }
+        if (m_tactilInicio < 0) { m_tactilInicio = m_selected; }
+        const int nueva = std::clamp(m_tactilInicio - static_cast<int>(std::lround(static_cast<double>(dy) / paso)), 0, total - 1);
+        if (nueva != m_selected)
+        {
+            Menu::set_selected(nueva);
+            Menu::play_sound();
+        }
+    });
+}
+
 void ui::Menu::update(bool hasFocus)
 {
+    if (hasFocus) { sm_activo = this; }
     if (m_options.empty()) { return; }
 
     m_boundingBox->update(hasFocus);
@@ -47,10 +87,17 @@ void ui::Menu::render(sdl::SharedTexture &target, bool hasFocus)
     // I hate doing this.
     const int optionSize = m_options.size();
     const int y          = m_transition.get_y();
+
+    // Táctil: arrastrar mueve la elegida; tocar una opción la elige y pulsa A.
+    tactil::Origen recorte(0, 0, 4096, m_renderTargetHeight);
+    if (hasFocus) { Menu::arrastrar_area(m_x, 0, m_width, m_renderTargetHeight, m_optionHeight); }
+
     for (int i = 0, tempY = y; i < optionSize; i++, tempY += m_optionHeight)
     {
         if (tempY < -m_fontSize) { continue; }
         else if (tempY > m_renderTargetHeight) { break; }
+
+        if (hasFocus) { Menu::tocar_fila(m_x, tempY, m_width, m_optionHeight, i); }
 
         m_optionTarget->clear(colors::TRANSPARENT);
 

@@ -11,6 +11,7 @@
 #include "sdl.hpp"
 #include "strings/strings.hpp"
 #include "sys/sys.hpp"
+#include "tactil.hpp"
 #include "ui/ui.hpp"
 
 #include <memory>
@@ -221,6 +222,14 @@ class ConfirmState final : public BaseState
             // Render the dialog. Only render the rest if we're in the display state.
             sm_dialog->render(sdl::Texture::Null, hasFocus);
             if (!m_transition.in_place() || m_state != State::Displaying) { return; }
+
+            // JKSV BACÁN (táctil): la mitad del Sí es A (mantenerla si hace falta mantener A); la del No, B.
+            if (hasFocus)
+            {
+                if (m_holdRequired) { tactil::zona_mantener(LINE_A_X_A, y + LINE_Y_OFFSET, LINE_B_X - LINE_A_X_A, 80, HidNpadButton_A); }
+                else { tactil::zona_boton(LINE_A_X_A, y + LINE_Y_OFFSET, LINE_B_X - LINE_A_X_A, 80, HidNpadButton_A); }
+                tactil::zona_boton(LINE_B_X, y + LINE_Y_OFFSET, LINE_A_X_B - LINE_B_X, 80, HidNpadButton_B);
+            }
 
             // Main string.
             sdl::text::render(sdl::Texture::Null,

@@ -1,6 +1,8 @@
 #include "ui/ListaSecciones.hpp"
 
 #include "graphics/colors.hpp"
+#include "tactil.hpp"
+#include "ui/Menu.hpp"
 
 #include <algorithm>
 
@@ -48,6 +50,11 @@ void ui::lista::dibujar(const std::vector<Fila> &filas, int elegida, double &des
     const int d = static_cast<int>(desplazamiento);
 
     lienzo->clear(colors::TRANSPARENT);
+
+    // Táctil: las filas son las opciones del menú (oculto) que maneja la pantalla.
+    ui::Menu *menu = hasFocus ? ui::Menu::get_activo() : nullptr;
+    tactil::Origen origen(LISTA_X, LISTA_Y, LISTA_ANCHO, LISTA_ALTO);
+    if (menu) { menu->arrastrar_area(0, 0, LISTA_ANCHO, LISTA_ALTO, ALTO_FILA); }
     for (const auto &[sy, texto] : secciones)
     {
         const int ty = sy - d;
@@ -59,6 +66,7 @@ void ui::lista::dibujar(const std::vector<Fila> &filas, int elegida, double &des
         const int fy = ys[i] - d;
         if (fy + ALTO_FILA < 0 || fy > LISTA_ALTO) { continue; }
         const bool sel = i == elegida;
+        if (menu) { menu->tocar_fila(0, fy, LISTA_ANCHO, ALTO_FILA, i); }
         if (sel)
         {
             sdl::render_rect_fill(lienzo, 0, fy, LISTA_ANCHO, ALTO_FILA - 4, colors::DIALOG_DARK);

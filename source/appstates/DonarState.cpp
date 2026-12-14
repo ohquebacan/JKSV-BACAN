@@ -1,4 +1,5 @@
 #include "appstates/DonarState.hpp"
+#include "tactil.hpp"
 
 #include "StateManager.hpp"
 #include "appstates/FadeState.hpp"
@@ -110,6 +111,8 @@ void DonarState::render()
 
     sdl::render_rect_fill(sdl::Texture::Null, 0, 0, graphics::SCREEN_WIDTH, graphics::SCREEN_HEIGHT, colors::DIM_BACKGROUND);
     m_caja->render(sdl::Texture::Null, hasFocus);
+    // Tactil: tocar cierra (A), cuando ya se puede cerrar.
+    if (hasFocus) { tactil::zona_boton(0, 0, graphics::SCREEN_WIDTH, graphics::SCREEN_HEIGHT, HidNpadButton_A); }
 
     int y = CY + 36;
     sdl::text::render(sdl::Texture::Null, CX + PAD, y, 15, sdl::text::NO_WRAP, colors::BLUE_GREEN, strings::tr("SUPPORT", "APOYO"));

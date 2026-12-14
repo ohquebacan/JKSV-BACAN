@@ -7,6 +7,7 @@
 #include "input.hpp"
 #include "logging/logger.hpp"
 #include "partidas.hpp"
+#include "tactil.hpp"
 #include "remote/remote.hpp"
 
 #include <cmath>
@@ -69,6 +70,32 @@ void ui::TitleView::render(sdl::SharedTexture &target, bool hasFocus)
 
     const int tileCount = m_titleTiles.size();
     const int y         = m_transition.get_y();
+
+    // Táctil: arrastrar mueve la elegida de fila en fila; tocar un juego lo elige y pulsa A.
+    if (hasFocus)
+    {
+        tactil::area_arrastre(0, 0, GRID_X + ICON_ROW_SIZE * TILE_SPACE_HOR, 4096, this, [this](int dy, bool fin) {
+            if (fin)
+            {
+                m_tactilInicio = -1;
+                return;
+            }
+            const int total = m_titleTiles.size();
+            if (total <= 0) { return; }
+            if (m_tactilInicio < 0) { m_tactilInicio = m_selected; }
+            const int filas = static_cast<int>(std::lround(static_cast<double>(dy) / TILE_SPACE_VERT));
+            int nueva       = m_tactilInicio - filas * ICON_ROW_SIZE;
+            while (nueva < 0) { nueva += ICON_ROW_SIZE; }
+            while (nueva >= total) { nueva -= ICON_ROW_SIZE; }
+            if (nueva < 0) { nueva = 0; }
+            if (nueva != m_selected)
+            {
+                m_selected = nueva;
+                TitleView::play_sound();
+            }
+        });
+    }
+
     for (int i = 0, tempY = y; i < tileCount; i += ICON_ROW_SIZE, tempY += TILE_SPACE_VERT)
     {
         if (tempY > 440 || tempY < -8)
@@ -93,6 +120,14 @@ void ui::TitleView::render(sdl::SharedTexture &target, bool hasFocus)
                 m_selectedY = tempY;
             }
             m_titleTiles[j].render(target, tempX, tempY);
+            if (hasFocus)
+            {
+                tactil::zona(tempX - 6, tempY - 6, TILE_SPACE_HOR - 4, TILE_SPACE_VERT - 4, [this, j]() {
+                    if (j >= static_cast<int>(m_titleTiles.size())) { return; }
+                    m_selected = j;
+                    tactil::pulsar(HidNpadButton_A);
+                });
+            }
         }
     }
 

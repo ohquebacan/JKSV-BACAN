@@ -1,4 +1,5 @@
 #include "appstates/UpdateNoticeState.hpp"
+#include "tactil.hpp"
 
 #include "StateManager.hpp"
 #include "appstates/FadeState.hpp"
@@ -113,6 +114,13 @@ void UpdateNoticeState::render()
         const int bx      = CX + PAD + i * (BOTON_W + BOTON_GAP);
         const bool activo = i == m_opcion;
         ui::lista::pildora(sdl::Texture::Null, bx, BOTON_Y, BOTON_W, BOTON_H, activo ? colors::BLUE_GREEN : colors::PANEL_SOLID);
+        if (hasFocus)
+        {
+            tactil::zona(bx, BOTON_Y, BOTON_W, BOTON_H, [this, i]() { // tactil: tocar un boton lo elige y pulsa A
+                m_opcion = i;
+                tactil::pulsar(HidNpadButton_A);
+            });
+        }
         const int tw = sdl::text::get_width(20, etiquetas[i]);
         sdl::text::render(sdl::Texture::Null, bx + (BOTON_W - tw) / 2, BOTON_Y + (BOTON_H - 20) / 2 - 2, 20, sdl::text::NO_WRAP,
                           activo ? colors::CLEAR_COLOR : colors::WHITE, etiquetas[i]);

@@ -25,6 +25,7 @@
 #include "strings/strings.hpp"
 #include "stringutil.hpp"
 #include "sys/sys.hpp"
+#include "tactil.hpp"
 #include "ui/PopMessageManager.hpp"
 
 #include <chrono>
@@ -141,6 +142,7 @@ bool JKSV::is_running() const noexcept { return sm_isRunning && appletMainLoop()
 void JKSV::update()
 {
     input::update();
+    tactil::actualizar(); // JKSV BACÁN: lo tocado cuenta como botones desde aca
     {   // JKSV BACÁN: cualquier botón da por visto el aviso de error de la luz.
         constexpr uint64_t botones = HidNpadButton_A | HidNpadButton_B | HidNpadButton_X | HidNpadButton_Y |
                                      HidNpadButton_L | HidNpadButton_R | HidNpadButton_ZL | HidNpadButton_ZR |

@@ -2,6 +2,7 @@
 #include "fslib.hpp"
 #include "json.hpp"
 #include "ui/ListaSecciones.hpp"
+#include "tactil.hpp"
 #include "appstates/CloudHubState.hpp"
 #include "appstates/CloudSetupState.hpp"
 #include "partidas.hpp"
@@ -104,7 +105,10 @@ void MainMenuState::render()
 
     // Rediseno: la columna de usuarios va a toda la altura (su fondo lo pinta JKSV::render_base).
     m_renderTarget->clear(colors::PANEL_SOLID);
-    m_mainMenu->render(m_renderTarget, hasFocus);
+    {
+        tactil::Origen origen(0, 10, 140, 700); // tactil: donde se pega la columna de usuarios
+        m_mainMenu->render(m_renderTarget, hasFocus);
+    }
     m_renderTarget->render(sdl::Texture::Null, 0, 10);
     m_controlGuide->render(sdl::Texture::Null, hasFocus);
 

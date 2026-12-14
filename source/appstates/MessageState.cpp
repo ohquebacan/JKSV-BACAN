@@ -1,4 +1,5 @@
 #include "appstates/MessageState.hpp"
+#include "tactil.hpp"
 
 #include "StateManager.hpp"
 #include "appstates/FadeState.hpp"
@@ -73,6 +74,8 @@ void MessageState::render()
     sdl::render_rect_fill(sdl::Texture::Null, 0, 0, graphics::SCREEN_WIDTH, graphics::SCREEN_HEIGHT, colors::DIM_BACKGROUND);
     sm_dialog->render(sdl::Texture::Null, hasFocus);
     if (!m_transition.in_place()) { return; }
+    // Tactil: tocar en cualquier lado es Aceptar.
+    if (hasFocus) { tactil::zona_boton(0, 0, graphics::SCREEN_WIDTH, graphics::SCREEN_HEIGHT, HidNpadButton_A); }
 
     sdl::text::render(sdl::Texture::Null, 312, y + 24, 20, 656, colors::WHITE, m_message);
     sdl::render_line(sdl::Texture::Null, 280, y + 192, 999, y + 192, colors::DIV_COLOR);

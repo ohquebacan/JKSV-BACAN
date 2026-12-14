@@ -1,4 +1,5 @@
 #include "appstates/FileModeState.hpp"
+#include "tactil.hpp"
 
 #include "appstates/FileOptionState.hpp"
 #include "config/config.hpp"
@@ -133,8 +134,13 @@ void FileModeState::render()
     }
     sdl::render_line(sm_renderTarget, 0, TOPE_Y, 1234, TOPE_Y, colors::DIV_COLOR);
 
-    FileModeState::dibujar_lista(Target::MountA, 0, MITAD, hasFocus && activaA);
-    FileModeState::dibujar_lista(Target::MountB, MITAD + 1, 1234 - MITAD - 1, hasFocus && !activaA);
+    {
+        // Tactil: la lista activa se toca y se arrastra; tocar la otra mitad cambia de lado (ZL/ZR).
+        tactil::Origen origen(PERMA_X + 8, y + 8, 1234, 538);
+        if (hasFocus) { tactil::zona_boton(activaA ? MITAD + 1 : 0, 0, activaA ? 1234 - MITAD - 1 : MITAD, 504, HidNpadButton_ZR); }
+        FileModeState::dibujar_lista(Target::MountA, 0, MITAD, hasFocus && activaA);
+        FileModeState::dibujar_lista(Target::MountB, MITAD + 1, 1234 - MITAD - 1, hasFocus && !activaA);
+    }
 
     // Dentro del panel, abajo: el orden y las marcas del lado activo (fuera del panel lo tapaba la barra de
     // controles).
@@ -444,11 +450,13 @@ void FileModeState::dibujar_lista(Target lado, int x, int ancho, bool activa)
         scroll += (objetivo - scroll) / 3.0;
     }
     const int d = static_cast<int>(scroll);
+    if (activa) { menu.arrastrar_area(x, ARRIBA, ancho, ALTO, FILA); }
 
     for (int fila = 0; fila < total; fila++)
     {
         const int fy = ARRIBA + fila * FILA - d;
         if (fy < ARRIBA - 4 || fy + FILA > ABAJO) { continue; }
+        if (activa) { menu.tocar_fila(x, fy, ancho, FILA, fila); }
         const bool sel = fila == elegida;
         if (sel)
         {
