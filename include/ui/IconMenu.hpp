@@ -2,6 +2,7 @@
 #include <string>
 #include "ui/Menu.hpp"
 
+#include <functional>
 #include <memory>
 
 namespace ui
@@ -48,7 +49,12 @@ namespace ui
             /// @brief Con el nombre que va debajo del avatar (rediseno).
             void add_option(sdl::SharedTexture newOption, std::string label, bool glyph = false);
 
+            /// @brief Táctil sin foco: tocar la opción i llama a fn(i) (la barra lateral desde dentro de un perfil).
+            void tocar_sin_foco(std::function<void(int)> fn) { m_tocarSinFoco = std::move(fn); }
+
         private:
+            std::function<void(int)> m_tocarSinFoco{};
+
             /// @brief Vector of shared texture pointers to textures used.
             std::vector<sdl::SharedTexture> m_options;
 

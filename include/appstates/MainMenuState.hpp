@@ -100,6 +100,13 @@ class MainMenuState final : public BaseState
         bool m_avisoMostrado{};
         int m_cuadros{};
 
+        /// @brief Táctil: lo tocado en la barra mientras había algo abierto encima (-1: nada).
+        int m_tactilDestino{-1};
+        int m_tactilEspera{};
+
+        /// @brief Lo de arriba es un perfil, Ajustes, Nube o Extras abierto desde la barra.
+        bool hijo_arriba() const;
+
         /// @brief Records the size of the sm_users vector.
         static inline int sm_userCount{};
 

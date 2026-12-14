@@ -18,6 +18,9 @@ namespace tactil
     /// @brief Antes de dibujar cada pantalla: lo anotado por la de abajo deja de contar.
     void nuevo_estado();
 
+    /// @brief Lo anotado hasta ahora sigue contando debajo de la próxima pantalla (la barra lateral).
+    void conservar();
+
     /// @brief Al tocar (y soltar sin arrastrar) dentro, se llama a fn.
     void zona(int x, int y, int w, int h, std::function<void()> fn);
 

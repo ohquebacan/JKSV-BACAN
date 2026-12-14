@@ -44,6 +44,8 @@ namespace
     std::vector<Zona> s_zonas{};
     std::vector<Marco> s_origen{};
 
+    bool s_conservar{};
+
     uint64_t s_pulsados{}, s_mantenidos{}, s_soltados{};
 
     bool s_listo{}, s_abajo{}, s_arrastrando{}, s_manteniendo{};
@@ -201,9 +203,16 @@ void tactil::actualizar()
 
 void tactil::nuevo_estado()
 {
-    s_zonas.clear();
     s_origen.clear();
+    if (s_conservar)
+    {
+        s_conservar = false;
+        return;
+    }
+    s_zonas.clear();
 }
+
+void tactil::conservar() { s_conservar = true; }
 
 void tactil::zona(int x, int y, int w, int h, std::function<void()> fn)
 {

@@ -50,6 +50,14 @@ MainMenuState::MainMenuState()
 {
     MainMenuState::initialize_settings_extras();
     MainMenuState::initialize_menu();
+    // Táctil: desde dentro de un perfil, Ajustes, Nube o Extras se puede tocar la barra: se cierra lo abierto
+    // (como con B) y al cuadro siguiente se abre lo tocado.
+    m_mainMenu->tocar_sin_foco([this](int i) {
+        if (i == m_mainMenu->get_selected()) { return; }
+        m_tactilDestino = i;
+        m_tactilEspera  = 0;
+        tactil::pulsar(HidNpadButton_B);
+    });
     MainMenuState::initialize_view_states();
     MainMenuState::initialize_data_struct();
     MainMenuState::check_for_update();
@@ -74,7 +82,13 @@ void MainMenuState::update()
 
     const bool toUserOptions = xPressed && selected < sm_userCount;
 
-    if (aPressed) { MainMenuState::push_target_state(); }
+    if (m_tactilDestino >= 0 && hasFocus)
+    {
+        m_mainMenu->set_selected(m_tactilDestino);
+        m_tactilDestino = -1;
+        MainMenuState::push_target_state();
+    }
+    else if (aPressed) { MainMenuState::push_target_state(); }
     else if (toUserOptions) { MainMenuState::create_user_options(); }
     else if (yPressed) { MainMenuState::backup_all_for_all(); }
     else if (m_updateFound.load())
@@ -96,7 +110,25 @@ void MainMenuState::update()
     for (auto &state : sm_states) { state->sub_update(); }
 }
 
-void MainMenuState::sub_update() { m_controlGuide->sub_update(); }
+bool MainMenuState::hijo_arriba() const
+{
+    BaseState *arriba = StateManager::back();
+    if (!arriba || arriba == this) { return false; }
+    // La Nube ocupa toda la pantalla y tapa la barra: ahí no se puede tocar.
+    if (arriba == sm_cloudState.get()) { return false; }
+    for (auto &state : sm_states)
+    {
+        if (state.get() == arriba) { return true; }
+    }
+    return false;
+}
+
+void MainMenuState::sub_update()
+{
+    m_controlGuide->sub_update();
+    // Si lo de arriba no se cerró con la B del toque, se olvida el destino.
+    if (m_tactilDestino >= 0 && ++m_tactilEspera > 2) { m_tactilDestino = -1; }
+}
 
 void MainMenuState::render()
 {
@@ -109,6 +141,7 @@ void MainMenuState::render()
         tactil::Origen origen(0, 10, 140, 700); // tactil: donde se pega la columna de usuarios
         m_mainMenu->render(m_renderTarget, hasFocus);
     }
+    if (!hasFocus && MainMenuState::hijo_arriba()) { tactil::conservar(); }
     m_renderTarget->render(sdl::Texture::Null, 0, 10);
     m_controlGuide->render(sdl::Texture::Null, hasFocus);
 

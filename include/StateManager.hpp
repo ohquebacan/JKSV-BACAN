@@ -22,6 +22,9 @@ class StateManager
         /// @brief Returns whether the back of the vector is a closable state.
         static bool back_is_closable() noexcept;
 
+        /// @brief La pantalla de arriba (nullptr si no hay).
+        static BaseState *back() noexcept;
+
         /// @brief Pushes a new state to the state vector.
         /// @param newState Shared_ptr to state to push.
         static void push_state(std::shared_ptr<BaseState> newState);

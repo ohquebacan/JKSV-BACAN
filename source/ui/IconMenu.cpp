@@ -1,6 +1,7 @@
 #include "ui/IconMenu.hpp"
 
 #include "graphics/colors.hpp"
+#include "tactil.hpp"
 
 namespace
 {
@@ -73,6 +74,7 @@ void ui::IconMenu::render(sdl::SharedTexture &target, bool hasFocus)
             const int bx = CENTRO - BOTON / 2;
             ++boton;
             if (hasFocus) { Menu::tocar_fila(bx - 8, by - 8, BOTON + 16, BOTON + 16, i); } // táctil: elegir y A
+            else if (m_tocarSinFoco) { tactil::zona(bx - 8, by - 8, BOTON + 16, BOTON + 16, [this, i] { m_tocarSinFoco(i); }); }
             if (cuadro)
             {
                 if (elegido)
@@ -94,6 +96,7 @@ void ui::IconMenu::render(sdl::SharedTexture &target, bool hasFocus)
         const int ay = tempY + 8;
         if (ay < -AVATAR + 20 || ay + AVATAR + 30 > topeBotones - 4) { continue; }
         if (hasFocus) { Menu::tocar_fila(0, ay - 8, CENTRO * 2, AVATAR + 40, i); } // táctil: elegir y A
+        else if (m_tocarSinFoco) { tactil::zona(0, ay - 8, CENTRO * 2, AVATAR + 40, [this, i] { m_tocarSinFoco(i); }); }
         m_options[i]->render_stretched(target, ax, ay, AVATAR, AVATAR);
         if (mascara)
         {

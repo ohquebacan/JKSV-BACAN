@@ -45,12 +45,19 @@ void StateManager::render() noexcept
     StateManager &instance = StateManager::get_instance();
     auto &stateVector      = instance.m_stateVector;
 
-    // JKSV BACÁN: solo se puede tocar lo de la pantalla de arriba (la ultima que se dibuja).
+    // JKSV BACÁN: solo se puede tocar lo de la pantalla de arriba (la ultima que se dibuja), salvo lo que una
+    // pantalla deje con tactil::conservar() (la barra lateral debajo de un perfil, Ajustes, Nube o Extras).
     for (std::shared_ptr<BaseState> &state : stateVector)
     {
         tactil::nuevo_estado();
         state->render();
     }
+}
+
+BaseState *StateManager::back() noexcept
+{
+    auto &stateVector = StateManager::get_instance().m_stateVector;
+    return stateVector.empty() ? nullptr : stateVector.back().get();
 }
 
 bool StateManager::back_is_closable() noexcept
